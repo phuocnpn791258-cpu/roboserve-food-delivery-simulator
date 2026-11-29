@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10263a">
+  <title>Mô phỏng robot giao đồ ăn</title>
+  <link rel="stylesheet" href="robot.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Robot giao hàng">
+        <span class="brand-icon">R</span>
+        <span><strong>RoboServe</strong><small>GIAO HÀNG THÔNG MINH</small></span>
+      </a>
+      <div class="topbar-title">
+        <p class="eyebrow">TRUNG TÂM ĐIỀU PHỐI</p>
+        <h1>Mô phỏng robot giao đồ ăn</h1>
+      </div>
+      <div class="system-status" id="systemStatus" data-state="ready">
+        <span class="status-dot"></span><span id="statusText">Sẵn sàng</span>
+      </div>
+    </header>
+
+    <section class="summary" aria-label="Thông tin nhà hàng">
+      <div class="summary-copy">
+        <span class="live-pill"><i></i> MÔ PHỎNG TRỰC TIẾP</span>
+        <h2>Từ bếp đến tận bàn</h2>
+        <p>Robot nhận món tại bếp tầng 4, tự gọi thang máy và giao đến khách.</p>
+      </div>
+      <div class="summary-stats">
+        <div><span>Đơn đã giao</span><strong id="deliveryCount">0</strong></div>
+        <div><span>Vị trí robot</span><strong id="robotLocation">Bếp · Tầng 4</strong></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <section class="building-panel" aria-label="Mô phỏng tòa nhà và thang máy">
+        <div class="panel-heading">
+          <div><span class="section-kicker">SƠ ĐỒ TÒA NHÀ</span><h2>Nhà hàng · 4 tầng</h2></div>
+          <span class="building-tag">4 TẦNG</span>
+        </div>
+
+        <div class="building-wrap">
+          <div class="building" id="building">
+            <div class="floor-row" data-floor="4">
+              <span class="floor-number">TẦNG <strong>4</strong></span>
+              <div class="floor-room kitchen-room">
+                <span class="room-icon">♨</span><span><strong>Bếp trung tâm</strong><small>Điểm nhận món · Tầng cao nhất</small></span>
+                <span class="robot-marker" id="robotMarker4" aria-label="Robot ở tầng 4">🤖</span>
+              </div>
+            </div>
+            <div class="floor-row" data-floor="3">
+              <span class="floor-number">TẦNG <strong>3</strong></span>
+              <div class="floor-room customer-room">
+                <span class="room-icon">♧</span><span><strong>Khu khách hàng</strong><small>Bàn ăn · Tầng 3</small></span>
+                <div class="table-list" aria-label="Chọn bàn tầng 3">
+                  <button class="table-option" type="button" data-floor="3" data-table="01" aria-pressed="false"><span>B01</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="3" data-table="02" aria-pressed="false"><span>B02</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="3" data-table="03" aria-pressed="false"><span>B03</span><i class="table-robot" hidden>🤖</i></button>
+                </div>
+              </div>
+              <span class="waiting-badge" id="waitingFloor3" hidden aria-label="Khách đang chờ thang máy tầng 3"><i>👤</i><b>0</b></span>
+            </div>
+            <div class="floor-row" data-floor="2">
+              <span class="floor-number">TẦNG <strong>2</strong></span>
+              <div class="floor-room customer-room">
+                <span class="room-icon">♧</span><span><strong>Khu khách hàng</strong><small>Bàn ăn · Tầng 2</small></span>
+                <div class="table-list" aria-label="Chọn bàn tầng 2">
+                  <button class="table-option" type="button" data-floor="2" data-table="01" aria-pressed="false"><span>B01</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="2" data-table="02" aria-pressed="false"><span>B02</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="2" data-table="03" aria-pressed="false"><span>B03</span><i class="table-robot" hidden>🤖</i></button>
+                </div>
+              </div>
+              <span class="waiting-badge" id="waitingFloor2" hidden aria-label="Khách đang chờ thang máy tầng 2"><i>👤</i><b>0</b></span>
+            </div>
+            <div class="floor-row" data-floor="1">
+              <span class="floor-number">TẦNG <strong>1</strong></span>
+              <div class="floor-room customer-room">
+                <span class="room-icon">♧</span><span><strong>Sảnh &amp; khu khách</strong><small>Bàn ăn · Tầng 1</small></span>
+                <div class="table-list" aria-label="Chọn bàn tầng 1">
+                  <button class="table-option selected" type="button" data-floor="1" data-table="01" aria-pressed="true"><span>B01</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="1" data-table="02" aria-pressed="false"><span>B02</span><i class="table-robot" hidden>🤖</i></button>
+                  <button class="table-option" type="button" data-floor="1" data-table="03" aria-pressed="false"><span>B03</span><i class="table-robot" hidden>🤖</i></button>
+                </div>
+              </div>
+              <span class="waiting-badge" id="waitingFloor1" hidden aria-label="Khách đang chờ thang máy tầng 1"><i>👤</i><b>0</b></span>
+            </div>
+            <div class="elevator-shaft" aria-label="Thang máy">
+              <div class="shaft-label">THANG MÁY</div>
+              <div class="elevator-car" id="elevatorCar">
+                <span class="elevator-arrow">↕</span>
+                <span class="elevator-floor-readout" id="elevatorFloorReadout">1</span>
+                <span class="robot-in-car" id="robotInCar" hidden>🤖</span>
+                <span class="passenger-in-car" id="passengerInCar" hidden>👥<b id="passengerCountInCar">0</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="building-legend">
+            <span><i class="legend-kitchen"></i> Bếp nhận món</span>
+            <span><i class="legend-robot">🤖</i> Vị trí robot</span>
+            <span><i class="legend-elevator"></i> Thang máy</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="dispatch-panel">
+        <div class="panel-heading">
+          <div><span class="section-kicker">ĐIỀU KHIỂN</span><h2>Tạo đơn giao hàng</h2></div>
+          <span class="order-icon">↗</span>
+        </div>
+
+        <p class="selection-hint">Chọn bàn đích ngay trên sơ đồ tòa nhà</p>
+        <div class="pickup-note"><span>♨</span><span><strong>Lấy món tại bếp</strong><small>Bếp luôn ở tầng 4</small></span></div>
+
+        <div class="route-card">
+          <div class="route-line"><span class="route-dot kitchen-dot"></span><span></span><span class="route-dot customer-dot"></span></div>
+          <div class="route-labels"><span><small>ĐIỂM LẤY</small><strong>Tầng 4 · Bếp</strong></span><span><small>ĐIỂM GIAO</small><strong id="routeDestination">Tầng 1 · Bàn 01</strong></span></div>
+        </div>
+
+        <div class="mini-map-card">
+          <div class="mini-map-heading"><span><strong>Bản đồ bàn</strong><small>Chọn bàn hoặc theo dõi robot đến bàn</small></span><b id="mapFloorLabel">TẦNG 1</b></div>
+          <div class="mini-map" id="miniMap">
+            <svg class="map-drawing" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+              <path class="map-wall" d="M12 12 H388 V168 H12 Z M112 12 V53 M112 127 V168 M112 53 H388 M112 127 H388" />
+              <path class="map-route-base" id="mapRouteBase" d="M38 90 H112 V45 H280" />
+              <path class="map-route-progress" id="mapRouteProgress" d="M38 90 H112 V45 H280" />
+              <path class="map-door-line" d="M12 75 V105" />
+            </svg>
+            <span class="map-entrance">THANG MÁY</span>
+            <button class="map-table" type="button" data-floor="1" data-table="01" aria-label="Bàn 01">
+              <span class="table-top">▦</span><strong>B01</strong>
+            </button>
+            <button class="map-table" type="button" data-floor="1" data-table="02" aria-label="Bàn 02">
+              <span class="table-top">▦</span><strong>B02</strong>
+            </button>
+            <button class="map-table" type="button" data-floor="1" data-table="03" aria-label="Bàn 03">
+              <span class="table-top">▦</span><strong>B03</strong>
+            </button>
+            <span class="map-robot" id="mapRobot" hidden>🤖</span>
+          </div>
+          <div class="map-legend"><span><i class="map-robot-key">🤖</i> Robot</span><span><i class="map-destination-key"></i> Bàn giao</span><span id="mapRouteHint">Lối đi từ thang máy đến bàn 01</span></div>
+        </div>
+
+        <div class="cargo-card" id="cargoCard" data-state="empty">
+          <span class="cargo-icon">🍱</span>
+          <span><strong id="cargoStatus">Robot chưa nhận món</strong><small id="cargoDetail">Khoang chứa đang trống</small></span>
+        </div>
+        <div class="pickup-checklist" id="pickupChecklist" hidden aria-label="Các bước robot nhận món">
+          <div class="pickup-check"><i>1</i><span>Bếp chuẩn bị và đặt khay món</span></div>
+          <div class="pickup-check"><i>2</i><span>Robot quét mã, đối chiếu đơn</span></div>
+          <div class="pickup-check"><i>3</i><span>Cảm biến kiểm tra khoang chứa</span></div>
+          <div class="pickup-check"><i>4</i><span>Khóa khay, xác nhận đã nhận món</span></div>
+        </div>
+
+        <div class="elevator-callout" id="elevatorCallout">
+          <span class="elevator-call-icon">↕</span>
+          <span><strong id="elevatorMessage">Thang máy đang chờ ở tầng 1</strong><small id="elevatorDetail">Robot sẽ tự gọi thang máy lên bếp</small></span>
+        </div>
+        <div class="passenger-card" id="passengerCard" data-state="idle">
+          <span class="passenger-icon">👥</span>
+          <span><strong id="passengerStatus">Thang máy trống</strong><small id="passengerDetail">Sức chứa 4 chỗ · Robot cần 2 chỗ</small></span>
+          <b id="capacityReadout">0/4</b>
+        </div>
+
+        <div class="dispatch-actions">
+          <button class="btn btn-primary" id="dispatchBtn" type="button"><span>🤖</span> Mô phỏng giao món</button>
+          <button class="btn btn-stop" id="stopBtn" type="button" disabled>Dừng</button>
+          <button class="btn btn-reset" id="resetBtn" type="button" aria-label="Đặt lại mô phỏng">↺</button>
+        </div>
+        <label class="continuous-option"><input id="continuousMode" type="checkbox"><span><strong>Giao món liên tục</strong><small>Tự chuyển bàn và tạo đơn kế tiếp</small></span></label>
+        <p class="simulation-note">Mô phỏng minh họa · Thang máy ~3 giây/tầng · Robot đi từ từ theo lối đi</p>
+      </aside>
+    </section>
+
+    <section class="activity-panel">
+      <div class="activity-head"><div><span class="section-kicker">THEO DÕI ĐƠN</span><h2>Hành trình robot</h2></div><span class="order-id" id="orderId">CHƯA CÓ ĐƠN</span></div>
+      <div class="journey-steps" id="journeySteps">
+        <div class="journey-step" data-step="0"><span class="step-number">1</span><span><strong>Gọi thang máy</strong><small>Đón robot ở tầng 4</small></span></div>
+        <div class="journey-step" data-step="1"><span class="step-number">2</span><span><strong>Nhận món tại bếp</strong><small>Bếp đặt món vào khoang</small></span></div>
+        <div class="journey-step" data-step="2"><span class="step-number">3</span><span><strong>Đi đến bàn</strong><small>Thang máy đến đúng tầng</small></span></div>
+        <div class="journey-step" data-step="3"><span class="step-number">4</span><span><strong>Bàn giao món</strong><small>Robot đến đúng bàn</small></span></div>
+        <div class="journey-step" data-step="4"><span class="step-number">5</span><span><strong>Khách nhận món</strong><small>Xác nhận đã nhận đơn</small></span></div>
+        <div class="journey-step" data-step="5"><span class="step-number">6</span><span><strong>Trở về bếp</strong><small>Sẵn sàng đơn tiếp theo</small></span></div>
+      </div>
+      <div class="activity-footer"><span class="activity-indicator"></span><span id="activityMessage">Robot đang chờ lệnh giao hàng.</span><time id="elapsedTime">00:00</time></div>
+    </section>
+
+    <footer class="footer"><span>RoboServe <b>·</b> Mô phỏng điều phối robot giao hàng</span><span>Thang máy tự động <b>●</b> 4 tầng</span></footer>
+  </main>
+  <script src="robot.js"></script>
+</body>
+</html>
