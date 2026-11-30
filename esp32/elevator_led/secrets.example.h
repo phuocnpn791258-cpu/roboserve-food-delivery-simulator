@@ -32,6 +32,3 @@ MrY=
 
 // Keep this identical to the topic prefix entered in the web page.
 #define MQTT_TOPIC_PREFIX "roboserve/elevator"
-
-// Use LOW on boards whose built-in LED is active-low.
-#define ELEVATOR_LED_ACTIVE_LEVEL HIGH

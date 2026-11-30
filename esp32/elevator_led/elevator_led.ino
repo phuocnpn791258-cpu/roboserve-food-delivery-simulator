@@ -5,13 +5,25 @@
 
 #include "secrets.h"
 
+#ifndef ROBO_SERVE_LED_PIN
+#if defined(LED_BUILTIN)
+#define ROBO_SERVE_LED_PIN LED_BUILTIN
+#else
+#error "Define ROBO_SERVE_LED_PIN to your board's documented onboard LED GPIO."
+#endif
+#endif
+
+#ifndef ROBO_SERVE_LED_ACTIVE_HIGH
+#define ROBO_SERVE_LED_ACTIVE_HIGH 1
+#endif
+
 const char* MQTT_HOST = "q8d13186.ala.asia-southeast1.emqxsl.com";
 const uint16_t MQTT_PORT = 8883;
 const uint32_t WIFI_RETRY_MS = 10000;
 const uint32_t MQTT_RETRY_MS = 5000;
 const uint32_t MOTION_TIMEOUT_MS = 20000;
-const uint8_t LED_ON_LEVEL = ELEVATOR_LED_ACTIVE_LEVEL;
-const uint8_t LED_OFF_LEVEL = LED_ON_LEVEL == HIGH ? LOW : HIGH;
+const uint8_t LED_ON_LEVEL = ROBO_SERVE_LED_ACTIVE_HIGH ? HIGH : LOW;
+const uint8_t LED_OFF_LEVEL = ROBO_SERVE_LED_ACTIVE_HIGH ? LOW : HIGH;
 
 char stateTopic[96];
 char deviceStatusTopic[112];
@@ -26,8 +38,8 @@ bool hasMotionCommand = false;
 void setElevatorLed(bool enabled) {
   if (elevatorLedOn == enabled) return;
   elevatorLedOn = enabled;
-  digitalWrite(LED_BUILTIN, enabled ? LED_ON_LEVEL : LED_OFF_LEVEL);
-  Serial.printf("Elevator LED %s on GPIO %d\n", enabled ? "ON" : "OFF", LED_BUILTIN);
+  digitalWrite(ROBO_SERVE_LED_PIN, enabled ? LED_ON_LEVEL : LED_OFF_LEVEL);
+  Serial.printf("Elevator LED %s on GPIO %d\n", enabled ? "ON" : "OFF", ROBO_SERVE_LED_PIN);
 
   if (mqttClient.connected()) {
     char statusPayload[64];
@@ -78,14 +90,14 @@ void connectToMqtt() {
 }
 
 void setup() {
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, LED_OFF_LEVEL);
+  pinMode(ROBO_SERVE_LED_PIN, OUTPUT);
+  digitalWrite(ROBO_SERVE_LED_PIN, LED_OFF_LEVEL);
   snprintf(stateTopic, sizeof(stateTopic), "%s/state", MQTT_TOPIC_PREFIX);
   snprintf(deviceStatusTopic, sizeof(deviceStatusTopic), "%s/device/status", MQTT_TOPIC_PREFIX);
 
   Serial.begin(115200);
   Serial.printf("Elevator LED uses GPIO %d (active level %s)\n",
-    LED_BUILTIN, LED_ON_LEVEL == HIGH ? "HIGH" : "LOW");
+    ROBO_SERVE_LED_PIN, ROBO_SERVE_LED_ACTIVE_HIGH ? "HIGH" : "LOW");
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   lastWifiAttempt = millis();
