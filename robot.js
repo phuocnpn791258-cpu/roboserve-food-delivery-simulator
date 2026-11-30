@@ -7,6 +7,16 @@ const dispatchButton = document.querySelector("#dispatchBtn");
 const stopButton = document.querySelector("#stopBtn");
 const resetButton = document.querySelector("#resetBtn");
 const continuousMode = document.querySelector("#continuousMode");
+const mqttForm = document.querySelector("#mqttForm");
+const mqttUrlInput = document.querySelector("#mqttUrl");
+const mqttUsernameInput = document.querySelector("#mqttUsername");
+const mqttPasswordInput = document.querySelector("#mqttPassword");
+const mqttTopicPrefixInput = document.querySelector("#mqttTopicPrefix");
+const mqttConnectButton = document.querySelector("#mqttConnectBtn");
+const mqttDisconnectButton = document.querySelector("#mqttDisconnectBtn");
+const mqttConnectionStatus = document.querySelector("#mqttConnectionStatus");
+const mqttDeviceStatus = document.querySelector("#mqttDeviceStatus");
+const mqttEventStatus = document.querySelector("#mqttEventStatus");
 const systemStatus = document.querySelector("#systemStatus");
 const statusText = document.querySelector("#statusText");
 const activityMessage = document.querySelector("#activityMessage");
@@ -46,6 +56,7 @@ const PICKUP_MS = 4400;
 const PASSENGER_DWELL_MS = 1900;
 const HANDOFF_MS = 1700;
 const CUSTOMER_CONFIRM_MS = 1300;
+const MQTT_HEARTBEAT_MS = 5000;
 const MENU = [
   "Cơm gà và trà chanh",
   "Phở bò và trà đá",
@@ -73,6 +84,9 @@ let running = false;
 let continuousActive = false;
 let currentMeal = "";
 let mapRouteLength = 0;
+let mqttClient = null;
+let mqttTopicPrefix = "roboserve/elevator";
+let elevatorHeartbeatTimer = null;
 
 function formatClock(milliseconds) {
   const totalSeconds = Math.floor(milliseconds / 1000);
@@ -82,6 +96,171 @@ function formatClock(milliseconds) {
 function setSystemState(state, label) {
   systemStatus.dataset.state = state;
   statusText.textContent = label;
+}
+
+function setMqttConnectionState(state, label) {
+  mqttConnectionStatus.dataset.state = state;
+  mqttConnectionStatus.textContent = label;
+}
+
+function mqttTopic(suffix) {
+  return `${mqttTopicPrefix}/${suffix}`;
+}
+
+function publishElevatorState(state, event, stage = stages[stageIndex]) {
+  if (state !== "moving" && elevatorHeartbeatTimer !== null) {
+    window.clearInterval(elevatorHeartbeatTimer);
+    elevatorHeartbeatTimer = null;
+  }
+
+  const isConnected = mqttClient?.connected === true;
+  if (!isConnected) {
+    mqttEventStatus.dataset.state = "";
+    mqttEventStatus.textContent = "MQTT chưa kết nối · mô phỏng vẫn tiếp tục.";
+    return false;
+  }
+
+  const payload = {
+    state,
+    event,
+    floor: Math.round(elevatorFloor),
+    from: Math.round(elevatorFloor),
+    to: stage?.type === "move" ? stage.to : Math.round(elevatorFloor),
+    destination: destinationFloor,
+    order: orderNumber
+  };
+  mqttClient.publish(mqttTopic("state"), JSON.stringify(payload), { qos: 0, retain: false }, (error) => {
+    if (event === "heartbeat") return;
+    if (error) {
+      mqttEventStatus.dataset.state = "error";
+      mqttEventStatus.textContent = `Không gửi được sự kiện "${event}": ${error.message}`;
+      return;
+    }
+    mqttEventStatus.dataset.state = "published";
+    mqttEventStatus.textContent = `Đã gửi "${event}" · thang máy ${state === "moving" ? "đang chạy" : "đã dừng"}.`;
+  });
+
+  if (state === "moving" && elevatorHeartbeatTimer === null) {
+    elevatorHeartbeatTimer = window.setInterval(() => {
+      if (mqttClient?.connected) publishElevatorState("moving", "heartbeat", stages[stageIndex]);
+    }, MQTT_HEARTBEAT_MS);
+  }
+  return true;
+}
+
+function updateMqttDeviceStatus(message) {
+  try {
+    const status = JSON.parse(message.toString());
+    if (status.online !== true) {
+      mqttDeviceStatus.dataset.state = "offline";
+      mqttDeviceStatus.textContent = "ESP32: ngoại tuyến";
+      return;
+    }
+    mqttDeviceStatus.dataset.state = "online";
+    mqttDeviceStatus.textContent = `ESP32: trực tuyến · LED ${status.led === true ? "sáng" : "tắt"}`;
+  } catch {
+    mqttDeviceStatus.dataset.state = "unknown";
+    mqttDeviceStatus.textContent = "ESP32: nhận trạng thái không hợp lệ";
+  }
+}
+
+function connectMqtt(event) {
+  event.preventDefault();
+  if (typeof window.mqtt?.connect !== "function") {
+    setMqttConnectionState("error", "Thư viện MQTT lỗi");
+    mqttEventStatus.dataset.state = "error";
+    mqttEventStatus.textContent = "Không tải được thư viện MQTT.js; mô phỏng vẫn hoạt động.";
+    return;
+  }
+
+  const brokerUrl = mqttUrlInput.value.trim();
+  const topicPrefix = mqttTopicPrefixInput.value.trim().replace(/^\/+|\/+$/g, "");
+  let broker;
+  try {
+    broker = new URL(brokerUrl);
+  } catch {
+    setMqttConnectionState("error", "Broker không hợp lệ");
+    return;
+  }
+  if (broker.protocol !== "wss:" || !broker.hostname || !/^[A-Za-z0-9/_-]+$/.test(topicPrefix)) {
+    setMqttConnectionState("error", "Cấu hình không hợp lệ");
+    return;
+  }
+
+  if (mqttClient) mqttClient.end(true);
+  mqttTopicPrefix = topicPrefix;
+  mqttDeviceStatus.dataset.state = "unknown";
+  mqttDeviceStatus.textContent = "ESP32: đang chờ trạng thái";
+  setMqttConnectionState("connecting", "Đang kết nối");
+  mqttConnectButton.disabled = true;
+  mqttDisconnectButton.disabled = false;
+  const options = {
+    clientId: `roboserve-web-${Math.random().toString(16).slice(2, 10)}`,
+    clean: true,
+    connectTimeout: 8000,
+    reconnectPeriod: 3000
+  };
+  if (mqttUsernameInput.value) options.username = mqttUsernameInput.value;
+  if (mqttPasswordInput.value) options.password = mqttPasswordInput.value;
+
+  const client = window.mqtt.connect(brokerUrl, options);
+  mqttClient = client;
+  client.on("connect", () => {
+    if (mqttClient !== client) return;
+    setMqttConnectionState("connected", "Đã kết nối");
+    mqttConnectButton.disabled = true;
+    client.subscribe(mqttTopic("device/status"), { qos: 0 }, (error) => {
+      if (error) {
+        mqttEventStatus.dataset.state = "error";
+        mqttEventStatus.textContent = `Không theo dõi được ESP32: ${error.message}`;
+      }
+    });
+    if (running && stages[stageIndex]?.type === "move") {
+      publishElevatorState("moving", stageIndex === 0 ? "call" : "moving", stages[stageIndex]);
+    } else {
+      publishElevatorState("idle", "connected", stages[stageIndex]);
+    }
+  });
+  client.on("message", (topic, message) => {
+    if (mqttClient !== client) return;
+    if (topic === mqttTopic("device/status")) updateMqttDeviceStatus(message);
+  });
+  client.on("reconnect", () => {
+    if (mqttClient === client) setMqttConnectionState("reconnecting", "Đang kết nối lại");
+  });
+  client.on("offline", () => {
+    if (mqttClient !== client) return;
+    setMqttConnectionState("reconnecting", "Mất mạng · đang thử lại");
+    mqttDeviceStatus.dataset.state = "unknown";
+    mqttDeviceStatus.textContent = "ESP32: trạng thái không khả dụng";
+  });
+  client.on("close", () => {
+    if (mqttClient !== client) return;
+    setMqttConnectionState("disconnected", "Đã ngắt kết nối");
+    mqttConnectButton.disabled = false;
+    mqttDisconnectButton.disabled = true;
+    mqttDeviceStatus.dataset.state = "unknown";
+    mqttDeviceStatus.textContent = "ESP32: trạng thái không khả dụng";
+  });
+  client.on("error", (error) => {
+    if (mqttClient !== client) return;
+    setMqttConnectionState("error", "Lỗi MQTT");
+    mqttEventStatus.dataset.state = "error";
+    mqttEventStatus.textContent = `MQTT: ${error.message}`;
+  });
+}
+
+function disconnectMqtt() {
+  if (!mqttClient) return;
+  publishElevatorState("idle", "disconnected");
+  const client = mqttClient;
+  mqttClient = null;
+  client.end(false);
+  setMqttConnectionState("disconnected", "Đã ngắt kết nối");
+  mqttConnectButton.disabled = false;
+  mqttDisconnectButton.disabled = true;
+  mqttDeviceStatus.dataset.state = "unknown";
+  mqttDeviceStatus.textContent = "ESP32: trạng thái không khả dụng";
 }
 
 function setCargoState(state, title, detail) {
@@ -284,6 +463,7 @@ function setStage(index, timestamp) {
     elevatorMessage.textContent = stage.to > elevatorFloor
       ? `Thang máy đang đi lên tầng ${stage.to}`
       : `Thang máy đang đi xuống tầng ${stage.to}`;
+    publishElevatorState("moving", stageIndex === 0 ? "call" : "moving", stage);
   } else {
     elevatorMessage.textContent = `Thang máy dừng tại tầng ${Math.round(elevatorFloor)}`;
   }
@@ -302,6 +482,7 @@ function nextContinuousTable() {
 }
 
 function finishOrder() {
+  publishElevatorState("idle", "completed");
   running = false;
   animationFrame = null;
   elevatorFloor = 4;
@@ -354,7 +535,10 @@ function tick(timestamp) {
   elapsedTime.textContent = formatClock(timestamp - startedAt);
 
   if (progress >= 1) {
-    if (stage.type === "move") elevatorFloor = stage.to;
+    if (stage.type === "move") {
+      elevatorFloor = stage.to;
+      publishElevatorState("idle", "arrived", stage);
+    }
     setStage(stageIndex + 1, timestamp);
   }
   if (running) animationFrame = requestAnimationFrame(tick);
@@ -435,6 +619,7 @@ function startDelivery() {
 
 function stopSimulation() {
   if (!running && continuousTimer === null) return;
+  publishElevatorState("idle", "stopped");
   running = false;
   continuousActive = false;
   continuousMode.checked = false;
@@ -453,6 +638,7 @@ function stopSimulation() {
 }
 
 function resetSimulation() {
+  publishElevatorState("idle", "reset");
   if (animationFrame !== null) cancelAnimationFrame(animationFrame);
   if (continuousTimer !== null) window.clearTimeout(continuousTimer);
   running = false;
@@ -489,6 +675,8 @@ allTableControls.forEach((table) => {
     if (!running && continuousTimer === null) updateSelectedTable(table.dataset.floor, table.dataset.table);
   });
 });
+mqttForm.addEventListener("submit", connectMqtt);
+mqttDisconnectButton.addEventListener("click", disconnectMqtt);
 dispatchButton.addEventListener("click", () => {
   continuousActive = continuousMode.checked;
   startDelivery();

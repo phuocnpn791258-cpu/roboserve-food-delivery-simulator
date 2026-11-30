@@ -235,6 +235,31 @@ button, select { font: inherit; }
 .continuous-option strong, .continuous-option small { display: block; }
 .continuous-option strong { color: #4c6270; font-size: 9px; }
 .continuous-option small { margin-top: 1px; color: #8997a0; font-size: 8px; }
+.mqtt-card { margin-top: 9px; padding: 9px; border: 1px solid #e3e9ee; border-radius: 6px; background: #fbfcfd; }
+.mqtt-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mqtt-heading strong, .mqtt-heading small { display: block; }
+.mqtt-heading strong { font-size: 9px; }
+.mqtt-heading small { margin-top: 2px; color: var(--muted); font-size: 8px; }
+.mqtt-state { flex: 0 0 auto; padding: 3px 6px; border-radius: 10px; color: #72818d; background: #edf1f3; font-size: 7px; font-weight: 800; }
+.mqtt-state[data-state="connected"] { color: #237b55; background: #e4f6ed; }
+.mqtt-state[data-state="connecting"], .mqtt-state[data-state="reconnecting"] { color: #926016; background: #fff3da; }
+.mqtt-state[data-state="error"] { color: #b44843; background: #fff0ef; }
+.mqtt-form { display: grid; gap: 6px; margin-top: 8px; }
+.mqtt-field { display: grid; min-width: 0; gap: 3px; color: #657783; font-size: 7px; font-weight: 700; }
+.mqtt-field input { width: 100%; min-width: 0; height: 27px; padding: 4px 6px; border: 1px solid #dce5e9; border-radius: 4px; color: var(--ink); background: #fff; font: 9px "Segoe UI", Arial, sans-serif; }
+.mqtt-field input:focus { outline: 2px solid #19b6c933; border-color: var(--cyan); }
+.mqtt-field-wide input { font-size: 8px; }
+.mqtt-credentials { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.mqtt-actions { display: flex; gap: 6px; }
+.mqtt-actions button { min-height: 28px; padding: 4px 9px; border-radius: 4px; font: 800 8px "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.mqtt-connect { border: 0; color: #fff; background: var(--cyan-dark); }
+.mqtt-disconnect { border: 1px solid #dce5e9; color: #607583; background: #fff; }
+.mqtt-actions button:disabled { opacity: .48; cursor: not-allowed; }
+.mqtt-device-status, .mqtt-event-status { margin: 6px 0 0; color: #748493; font-size: 7px; }
+.mqtt-device-status[data-state="online"] { color: #237b55; }
+.mqtt-device-status[data-state="offline"] { color: #b44843; }
+.mqtt-event-status[data-state="published"] { color: #237b55; }
+.mqtt-event-status[data-state="error"] { color: #b44843; }
 
 .activity-panel { margin: 0 24px 16px; padding: 15px 19px 0; }
 .activity-head { display: flex; align-items: center; justify-content: space-between; }
