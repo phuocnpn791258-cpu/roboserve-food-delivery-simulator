@@ -158,6 +158,34 @@
           <span class="elevator-call-icon">↕</span>
           <span><strong id="elevatorMessage">Thang máy đang chờ ở tầng 1</strong><small id="elevatorDetail">Robot sẽ tự gọi thang máy lên bếp</small></span>
         </div>
+        <section class="mqtt-card" aria-label="Kết nối ESP32 qua MQTT">
+          <div class="mqtt-heading">
+            <span><strong>Kết nối ESP32 · MQTT</strong><small>Không bắt buộc · Mô phỏng vẫn chạy khi ngoại tuyến</small></span>
+            <span class="mqtt-state" id="mqttConnectionStatus" data-state="disconnected">Chưa kết nối</span>
+          </div>
+          <form id="mqttForm" class="mqtt-form">
+            <label class="mqtt-field mqtt-field-wide">Broker WebSocket bảo mật
+              <input id="mqttUrl" type="url" value="wss://q8d13186.ala.asia-southeast1.emqxsl.com:8084/mqtt" autocomplete="url" required>
+            </label>
+            <div class="mqtt-credentials">
+              <label class="mqtt-field">Tên đăng nhập
+                <input id="mqttUsername" type="text" autocomplete="username" required>
+              </label>
+              <label class="mqtt-field">Mật khẩu
+                <input id="mqttPassword" type="password" autocomplete="current-password" required>
+              </label>
+            </div>
+            <label class="mqtt-field mqtt-field-wide">Tiền tố topic (phải trùng với ESP32)
+              <input id="mqttTopicPrefix" type="text" value="roboserve/elevator" pattern="[A-Za-z0-9/_-]+" required>
+            </label>
+            <div class="mqtt-actions">
+              <button class="mqtt-connect" id="mqttConnectBtn" type="submit">Kết nối</button>
+              <button class="mqtt-disconnect" id="mqttDisconnectBtn" type="button" disabled>Ngắt kết nối</button>
+            </div>
+          </form>
+          <p class="mqtt-device-status" id="mqttDeviceStatus" data-state="unknown" aria-live="polite">ESP32: chưa có trạng thái</p>
+          <p class="mqtt-event-status" id="mqttEventStatus" aria-live="polite">Chưa gửi lệnh thang máy.</p>
+        </section>
         <div class="passenger-card" id="passengerCard" data-state="idle">
           <span class="passenger-icon">👥</span>
           <span><strong id="passengerStatus">Thang máy trống</strong><small id="passengerDetail">Sức chứa 4 chỗ · Robot cần 2 chỗ</small></span>
@@ -189,6 +217,7 @@
 
     <footer class="footer"><span>RoboServe <b>·</b> Mô phỏng điều phối robot giao hàng</span><span>Thang máy tự động <b>●</b> 4 tầng</span></footer>
   </main>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="robot.js"></script>
 </body>
 </html>
