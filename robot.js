@@ -87,6 +87,7 @@ let mapRouteLength = 0;
 let mqttClient = null;
 let mqttTopicPrefix = "roboserve/elevator";
 let elevatorHeartbeatTimer = null;
+let elevatorLedRequested = false;
 
 function formatClock(milliseconds) {
   const totalSeconds = Math.floor(milliseconds / 1000);
@@ -108,9 +109,23 @@ function mqttTopic(suffix) {
 }
 
 function publishElevatorState(state, event, stage = stages[stageIndex]) {
-  if (state !== "moving" && elevatorHeartbeatTimer !== null) {
+  if (state === "moving" || event === "call") {
+    elevatorLedRequested = true;
+  } else if (["exited", "completed", "stopped", "reset", "disconnected"].includes(event)) {
+    elevatorLedRequested = false;
+  }
+
+  if (!elevatorLedRequested && elevatorHeartbeatTimer !== null) {
     window.clearInterval(elevatorHeartbeatTimer);
     elevatorHeartbeatTimer = null;
+  }
+  if (elevatorLedRequested && elevatorHeartbeatTimer === null) {
+    elevatorHeartbeatTimer = window.setInterval(() => {
+      if (mqttClient?.connected) {
+        const currentState = stages[stageIndex]?.type === "move" ? "moving" : "idle";
+        publishElevatorState(currentState, "heartbeat", stages[stageIndex]);
+      }
+    }, MQTT_HEARTBEAT_MS);
   }
 
   const isConnected = mqttClient?.connected === true;
@@ -127,7 +142,8 @@ function publishElevatorState(state, event, stage = stages[stageIndex]) {
     from: Math.round(elevatorFloor),
     to: stage?.type === "move" ? stage.to : Math.round(elevatorFloor),
     destination: destinationFloor,
-    order: orderNumber
+    order: orderNumber,
+    led: elevatorLedRequested
   };
   mqttClient.publish(mqttTopic("state"), JSON.stringify(payload), { qos: 0, retain: false }, (error) => {
     if (event === "heartbeat") return;
@@ -140,11 +156,6 @@ function publishElevatorState(state, event, stage = stages[stageIndex]) {
     mqttEventStatus.textContent = `Đã gửi "${event}" · thang máy ${state === "moving" ? "đang chạy" : "đã dừng"}.`;
   });
 
-  if (state === "moving" && elevatorHeartbeatTimer === null) {
-    elevatorHeartbeatTimer = window.setInterval(() => {
-      if (mqttClient?.connected) publishElevatorState("moving", "heartbeat", stages[stageIndex]);
-    }, MQTT_HEARTBEAT_MS);
-  }
   return true;
 }
 
@@ -457,6 +468,7 @@ function setStage(index, timestamp) {
   if (stage.type === "walk") {
     mapRobot.hidden = false;
     updateMapProgress(0);
+    publishElevatorState("idle", "exited", stage);
   }
   renderPosition();
   if (stage.type === "move") {

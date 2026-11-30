@@ -11,17 +11,17 @@ The existing RoboServe simulator can optionally publish elevator events over MQT
 5. Open `elevator_led.ino` in Arduino IDE, select your ESP32 board and serial port, and upload. The sketch uses TLS on MQTT port **8883** and validates the broker certificate; do not replace this with an insecure TLS mode. Open Serial Monitor at 115200 baud for the LED GPIO and MQTT connection result.
 6. Open the [RoboServe page](https://phuocnpn791258-cpu.github.io/roboserve-food-delivery-simulator/) over HTTPS (or serve it locally over HTTPS), enter the same MQTT username/password and topic prefix, then select **Kết nối**. Username and password are required. The browser uses secure MQTT-over-WebSocket at `wss://q8d13186.ala.asia-southeast1.emqxsl.com:8084/mqtt`. The broker account must be allowed to publish/subscribe to the topics below.
 
-The LED is initialized off and turns off on Wi-Fi/MQTT disconnect or after 20 seconds without a motion heartbeat. The browser sends a heartbeat every 5 seconds during a simulated elevator ride. The ESP32 publishes its online/LED status as a retained message so the page can show whether the device is connected.
+The LED is initialized off, turns on when the robot calls the elevator, and remains on through elevator stops until the robot exits the elevator. It then turns off. The browser sends a heartbeat every 5 seconds while the elevator task is active; the ESP32 also turns the LED off on Wi-Fi/MQTT disconnect or after 20 seconds without a heartbeat. The ESP32 publishes its online/LED status as a retained message so the page can show whether the device is connected.
 
 ## MQTT topics and payloads
 
 With the default prefix, the browser publishes non-retained JSON to `roboserve/elevator/state`:
 
 ```json
-{"state":"moving","event":"call","floor":1,"from":1,"to":4,"destination":1,"order":1}
+{"state":"moving","event":"call","floor":1,"from":1,"to":4,"destination":1,"order":1,"led":true}
 ```
 
-`state` is `moving` for calls, elevator travel, and heartbeats; the message has the matching `event` (`call`, `moving`, or `heartbeat`). On arrival, completion, stop, reset, browser disconnect, and browser connection while idle, it publishes `state:"idle"` with an event such as `arrived`, `completed`, `stopped`, `reset`, `disconnected`, or `connected`. The ESP32 turns the LED on only for `state:"moving"`; any idle or malformed state turns it off.
+The `led` field controls the onboard LED independently of elevator motion: it is `true` from the call through intermediate stops and becomes `false` at `event:"exited"` when the robot leaves the elevator. `state` reports whether the elevator is moving or idle, and `event` identifies calls, movement, arrivals, heartbeats, and exits. Completion, stop, reset, and browser disconnect also send `led:false`. Older messages without `led` remain supported: the ESP32 treats `state:"moving"` as LED on.
 
 The ESP32 publishes retained status to `roboserve/elevator/device/status`, for example `{"online":true,"led":true}`. MQTT Last Will publishes `{"online":false,"led":false}` if the ESP32 disconnects unexpectedly.
 

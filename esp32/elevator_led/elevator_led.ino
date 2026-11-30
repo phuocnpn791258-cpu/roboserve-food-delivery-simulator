@@ -60,7 +60,10 @@ void handleElevatorMessage(char* topic, byte* payload, unsigned int length) {
   }
 
   const char* state = message["state"] | "";
-  if (strcmp(state, "moving") == 0) {
+  const bool ledRequested = message["led"].is<bool>()
+    ? message["led"].as<bool>()
+    : strcmp(state, "moving") == 0;
+  if (ledRequested) {
     lastMotionCommand = millis();
     hasMotionCommand = true;
     setElevatorLed(true);
